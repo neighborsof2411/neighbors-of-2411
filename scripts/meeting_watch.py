@@ -84,7 +84,7 @@ def edit(text, date, body, change):
 
 LOCATION = "City Council Chamber, Orange City Hall, 300 E. Chapman Avenue, Orange, CA 92866"
 NEW_NOTES = {
-    "Planning Commission": "Until the City posts an agenda, this meeting could be the hearing. Come either way — public comment is open.",
+    "Planning Commission": "Come and speak during public comment.",
     "City Council": ("Regular session. Council is the appeal body — the project can only reach it after the "
                      "Planning Commission acts and its decision is appealed, so don't expect it on this agenda. "
                      "Public comment is open at every meeting regardless, and it helps for Council to hear from "

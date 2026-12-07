@@ -27,7 +27,7 @@
 {{- $status := "neutral" }}{{ $label := "Please speak during public comment period to oppose the project." }}
 {{- if eq $m.project "confirmed" }}{{ $status = "urgent" }}{{ $label = "2411 Glassell is on this agenda" }}
 {{- else if eq $m.project "expected" }}{{ $status = "maybe" }}{{ $label = "Expected: 2411 Glassell hearing" }}
-{{- else if eq $m.project "tbd" }}{{ $status = "maybe" }}{{ $label = "Agenda not posted — the hearing could be here" }}{{ end }}
+{{- else if eq $m.project "tbd" }}{{ $status = "maybe" }}{{ $label = "Agenda not posted" }}{{ end }}
 <article class="meeting-card meeting-card--{{ $status }}{{ if .next }} meeting-card--next{{ end }}" data-date="{{ $m.date }}" data-start="{{ $start.Format "2006-01-02T15:04:05-07:00" }}" data-id="{{ $id }}" data-body="{{ $m.body }}" data-time="{{ $m.time }}">
   <p class="meeting-card-when"><time datetime="{{ $start.Format "2006-01-02T15:04:05-07:00" }}">{{ $start.Format "Mon, Jan 2" }} · {{ $m.time }}</time> <span class="meeting-card-countdown" data-days></span></p>
   <p class="meeting-card-body">{{ $m.body }}</p>
