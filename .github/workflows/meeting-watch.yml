@@ -33,10 +33,24 @@ jobs:
           git commit -m "Meetings: update from the City's agenda system"
           git pull --rebase origin main
           git push
-      - name: Alert if the watcher itself failed
+      - name: Close failure alerts once a run succeeds
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --state open --search "Meeting watch failed in:title" --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Working again as of [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          done
+      - name: Alert if the watcher itself failed (one open alert at a time)
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "Meeting watch failed" \
-            --body "The scheduled check failed, so cancellations and agendas may not be updating. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          open=$(gh issue list --state open --search "Meeting watch failed in:title" --json number --jq '.[0].number')
+          link="[Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still failing. $link"
+          else
+            gh issue create --title "Meeting watch failed" \
+              --body "The scheduled check failed, so cancellations and agendas may not be updating. This is often the City's agenda system (Legistar) being down; it closes itself when a run succeeds. $link"
+          fi
