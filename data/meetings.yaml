@@ -91,6 +91,14 @@ upcoming:
     agenda: "https://cityoforange.legistar1.com/cityoforange/meetings/2026/11/1735_A_Orange_City_Council_26-11-24_Meeting_Agenda.pdf"
     note: The City's posted agenda doesn't list 2411 Glassell. Public comment is still open on other matters.
 
+  - body: Planning Commission
+    date: "2026-12-07"
+    time: "5:30 PM"
+    location: City Council Chamber, Orange City Hall, 300 E. Chapman Avenue, Orange, CA 92866
+    project: tbd
+    agenda: ""
+    note: Until the City posts an agenda, this meeting could be the hearing. Come either way — public comment is open.
+
   - body: City Council
     date: "2026-12-08"
     time: "6:00 PM"
@@ -98,3 +106,11 @@ upcoming:
     project: not on agenda
     agenda: "https://cityoforange.legistar1.com/cityoforange/meetings/2026/12/1736_A_Orange_City_Council_26-12-08_Meeting_Agenda.pdf"
     note: The City's posted agenda doesn't list 2411 Glassell. Public comment is still open on other matters.
+
+  - body: Planning Commission
+    date: "2026-12-21"
+    time: "5:30 PM"
+    location: City Council Chamber, Orange City Hall, 300 E. Chapman Avenue, Orange, CA 92866
+    project: tbd
+    agenda: ""
+    note: Until the City posts an agenda, this meeting could be the hearing. Come either way — public comment is open.

@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Keep data/meetings.yaml in step with the City of Orange's agenda system.
 
-Runs on a schedule (.github/workflows/meeting-watch.yml). For each upcoming
-meeting already in data/meetings.yaml it reads Legistar and the posted agenda
+Runs on a schedule (.github/workflows/meeting-watch.yml). Upcoming Planning
+Commission and City Council meetings in Legistar that aren't in
+data/meetings.yaml yet are added (as "agenda not posted"); they were only
+flagged before, and the December 2026 Planning Commission meetings never
+reached the site. For each upcoming meeting it then reads Legistar and the
+posted agenda
 PDF, because the listing alone isn't enough: only the Sept 21 cancellation
 ever set the "Meeting Cancelled" location; Oct 5 and Nov 2 were visible only
 in the PDF notice, and the City's calendar page kept listing them.
@@ -12,12 +16,14 @@ in the PDF notice, and the City's calendar page kept listing them.
   Agenda mentions project  -> changes NOTHING on the site, alerts for approval
   Unreadable or unexpected -> changes nothing, alerts
 
-Never adds or deletes a meeting. Alerts are GitHub issues, which GitHub emails
+Never deletes a meeting. Legistar's API has outages (Dec 6, 2026: HTTP 500
+from its database); fetches retry, and one open "Meeting watch failed" issue
+is kept rather than one per run. Alerts are GitHub issues, which GitHub emails
 to the repo's watchers. Issues the site already acted on are closed on
 creation; ones needing a person stay open. Seen agendas are remembered in
 .github/meeting-watch-state.json so each one alerts only once.
 """
-import argparse, datetime, io, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import argparse, datetime, io, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
 from pypdf import PdfReader
 
 API = "https://webapi.legistar.com/v1/cityoforange/events"
@@ -29,10 +35,16 @@ NOT_ON_AGENDA_NOTE = ("The City's posted agenda doesn't list 2411 Glassell. "
                       "Public comment is still open on other matters.")
 
 
-def fetch(url):
+def fetch(url, tries=3):
     req = urllib.request.Request(url, headers={"User-Agent": "neighbors-of-2411-meeting-watch"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            time.sleep(20 * (attempt + 1))
 
 
 def events(today):
@@ -70,6 +82,31 @@ def edit(text, date, body, change):
     return text[:span[0]] + change(text[span[0]:span[1]]) + text[span[1]:]
 
 
+LOCATION = "City Council Chamber, Orange City Hall, 300 E. Chapman Avenue, Orange, CA 92866"
+NEW_NOTES = {
+    "Planning Commission": "Until the City posts an agenda, this meeting could be the hearing. Come either way — public comment is open.",
+    "City Council": ("Regular session. Council is the appeal body — the project can only reach it after the "
+                     "Planning Commission acts and its decision is appealed, so don't expect it on this agenda. "
+                     "Public comment is open at every meeting regardless, and it helps for Council to hear from "
+                     "the neighborhood before it ever lands in front of them."),
+}
+
+
+def add_meeting(text, date, body, time_str):
+    """Insert a new meeting in date order. Times come from Legistar ("5:30 PM")."""
+    entry = (f"  - body: {body}\n    date: \"{date}\"\n    time: \"{time_str}\"\n"
+             f"    location: {LOCATION}\n"
+             f"    project: {'tbd' if body == 'Planning Commission' else 'not on agenda'}\n"
+             f"    agenda: \"\"\n    note: {NEW_NOTES[body]}\n")
+    blocks = list(re.finditer(r"^  - body: .+\n(?:    .*\n?)+", text, re.M))
+    for m in blocks:
+        d = re.search(r'^    date: "(.*)"$', m.group(0), re.M).group(1)
+        if d > date:
+            return text[:m.start()] + entry + "\n" + text[m.start():]
+    end = text.rstrip("\n")
+    return end + "\n\n" + entry
+
+
 def mark_cancelled(block):
     return re.sub(r'^(    date: ".*"\n)', r"\1    cancelled: true\n", block, count=1, flags=re.M)
 
@@ -101,12 +138,18 @@ def run(meetings_path, state_path, today, dry_run):
         where = f"[{label} on the City's calendar]({e.get('EventInSiteURL') or ''})"
         span = find_block(text, date, body)
         if not span:
-            if state["seen"].get(f"new:{label}") is None:
-                state["seen"][f"new:{label}"] = True
-                alert(f"New meeting not on the site: {label}",
-                      f"{where} is in the City's system but not in `data/meetings.yaml`. "
-                      "The watcher never adds meetings; add it if it should be listed.", True, dry_run)
-            continue
+            time_str = (e.get("EventTime") or "").strip().upper()
+            if not re.fullmatch(r"\d{1,2}:\d{2} [AP]M", time_str):
+                if state["seen"].get(f"new:{label}") is None:
+                    state["seen"][f"new:{label}"] = True
+                    alert(f"New meeting not on the site: {label}",
+                          f"{where} is in the City's system but its time couldn't be read, so it wasn't added.", True, dry_run)
+                continue
+            text = add_meeting(text, date, body, time_str)
+            state["seen"][f"new:{label}"] = True
+            alert(f"Meeting added: {label}", f"{where} is now listed on the site ({time_str}). "
+                  "It shows as \"agenda not posted\" until the City posts one.", False, dry_run)
+            span = find_block(text, date, body)
         block = text[span[0]:span[1]]
         if "cancelled: true" in block:
             continue
