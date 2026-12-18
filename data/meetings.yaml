@@ -109,6 +109,7 @@ upcoming:
 
   - body: Planning Commission
     date: "2026-12-21"
+    cancelled: true
     time: "5:30 PM"
     location: City Council Chamber, Orange City Hall, 300 E. Chapman Avenue, Orange, CA 92866
     project: tbd
